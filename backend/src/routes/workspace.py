@@ -2,9 +2,9 @@ from fastapi import APIRouter, Depends
 
 from src.business.profile import PROFILE
 from src.controllers import workspace
-from src.routes.dependencies import analyst, current_account, reviewer
-from src.schemas.requests import Import, ReviewRequest, RunRequest
-from src.services import audit, datasets, exports, reviews, runs
+from src.routes.dependencies import analyst, current_account, operator, reviewer
+from src.schemas.requests import Import, ReviewRequest, RunRequest, SupplementRequest
+from src.services import audit, datasets, exports, reviews, runs, supplements
 
 router = APIRouter(dependencies=[Depends(current_account)])
 
@@ -41,6 +41,11 @@ def queue_run(body: RunRequest, account=Depends(analyst)):
 router.add_api_route("/runs/{run_id}", workspace.run_details, methods=["GET"])
 router.add_api_route("/runs/{run_id}/csv", exports.download, methods=["GET"])
 router.add_api_route("/runs/{run_id}/handoff.csv", exports.signed_download, methods=["GET"])
+
+
+@router.post("/runs/{run_id}/supplements", status_code=201)
+def supplement_run(run_id: str, body: SupplementRequest, account=Depends(operator)):
+    return supplements.submit(run_id, body, account.email)
 
 
 @router.post("/runs/{run_id}/review", status_code=201)

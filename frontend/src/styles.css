@@ -91,6 +91,17 @@ main:not(.login) {
 .intake form { margin-top: .75rem; gap: .6rem; }
 .header-example { display: block; max-width: 100%; overflow-wrap: anywhere; color: var(--ink); }
 .details { margin-top: 1rem; padding: .75rem 0; border-top: 1px solid var(--line); }
+.supplement form { gap: 1rem; margin-top: .75rem; }
+.supplement-reel {
+  border: 1px solid var(--line); border-radius: var(--radius); padding: .8rem 1rem 1rem;
+  display: grid; gap: .8rem; min-width: 0;
+}
+.supplement-reel legend { padding: 0 .4rem; font-weight: 700; }
+.supplement-row { display: grid; gap: .5rem; padding-bottom: .7rem; border-bottom: 1px dashed var(--line); }
+.supplement-row h4 { margin: 0; font-size: .92rem; font-weight: 650; }
+.supplement-row label { font-weight: 500; }
+.supplement-row label input:disabled { opacity: .5; cursor: not-allowed; }
+.supplement button { justify-self: start; }
 .table-scroll {
   border: 1px solid var(--line); border-radius: var(--radius);
   max-width: 100%; max-height: 34rem; overflow: auto; background: var(--paper);
@@ -107,8 +118,9 @@ tbody tr:hover { background: var(--side); }
   background: var(--side); border: 1px solid var(--line); border-radius: var(--radius);
   white-space: nowrap; font-size: .82rem; color: var(--ink);
 }
-.s-succeeded, .s-approve { color: var(--accent-ink); border-color: var(--accent); }
+.s-succeeded, .s-approve, .s-pass { color: var(--accent-ink); border-color: var(--accent); }
 .s-failed, .s-hold { color: var(--error); }
+.s-pending { color: var(--warn, var(--ink)); border-color: var(--warn, var(--accent)); border-style: dashed; }
 .empty, .review-record {
   padding: 1.35rem; margin: .75rem 0; background: var(--paper); border: 1px solid var(--line);
   border-inline-start: 4px solid var(--accent);

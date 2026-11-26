@@ -27,7 +27,8 @@ export async function datasetsPage(profile, account, id) {
       <section class="work">${detail ? `<div class="work-head"><div><h2>${e(detail.name)}</h2>
       <p class="muted">共 ${detail.count} 行 · 预览前 ${Math.min(detail.count, 18)} 行</p></div>
       ${account.role === 'analyst' ? `<a class="button" href="#runs/${detail.id}">新建计算单</a>` : ''}</div>
-      ${table(profile.columns, detail.rows.slice(0, 18))}` :
+      ${table(profile.columns, detail.rows.slice(0, 18), (row, column, value) =>
+        value && typeof value === 'object' && 'low' in value && 'high' in value ? e(`${value.low}~${value.high}`) : e(value))}` :
       empty('还没有可读样本', '分析员可上传符合字段要求的 CSV 文件。')}
 
       <details class="details"><summary>采集口径</summary><p>${e(profile.workflow)}</p>

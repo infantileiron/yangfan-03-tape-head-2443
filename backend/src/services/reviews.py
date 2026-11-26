@@ -6,7 +6,7 @@ from src.config.settings import Session
 from src.constants.workflow import Decision, Stage
 from src.models.review import Review
 from src.schemas.resources import review_view
-from src.services import runs
+from src.services import runs, supplements
 from src.services.audit import record
 
 
@@ -26,7 +26,7 @@ def sign(run_id, body, reviewer):
             raise HTTPException(409, "计算成功后才能签审。")
         if lookup(db, run_id) is not None:
             raise HTTPException(409, "此计算单已有交接决定。")
-        valid = {row["sample_id"] for row in run.result["rows"]}
+        valid = {row["sample_id"] for row in supplements.effective_rows(db, run)}
         samples = list(dict.fromkeys(body.samples))
         if set(samples) - valid:
             raise HTTPException(422, "签审样本不属于这次计算。")

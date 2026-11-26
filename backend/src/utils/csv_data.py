@@ -4,6 +4,8 @@ import io
 import json
 import math
 
+from src.utils.readings import ReadingError, parse_text, stored
+
 
 def parse_csv(contents, columns):
     keys = [field["key"] for field in columns]
@@ -43,13 +45,28 @@ def coerce(value, field, line):
         if field.get("choices") and value not in field["choices"]:
             raise ValueError(f"{label}应为 {' / '.join(field['choices'])}。")
         return value
+    if field.get("range"):
+        try:
+            reading, ranged = parse_text(value)
+        except ReadingError as exc:
+            raise ValueError(f"{label}{exc}") from exc
+        if ranged:
+            _check_bounds(reading.low, field, label)
+            _check_bounds(reading.high, field, label)
+            return stored(reading)
+    else:
+        reading, ranged = None, False
     try:
-        number = float(value)
+        number = float(value) if reading is None else reading.value
     except ValueError as exc:
         raise ValueError(f"{label}应为数字。") from exc
+    _check_bounds(number, field, label)
+    return 0.0 if number == 0 else number
+
+
+def _check_bounds(number, field, label):
     if not math.isfinite(number) or number < field.get("min", -math.inf) or number > field.get("max", math.inf):
         raise ValueError(f"{label}超出允许范围。")
-    return 0.0 if number == 0 else number
 
 
 def digest(rows):
@@ -68,5 +85,11 @@ def render_csv(rows, keys, protect=False):
     writer = csv.DictWriter(target, keys)
     writer.writeheader()
     for row in rows:
-        writer.writerow({key: spreadsheet_safe(row[key]) if protect else row[key] for key in keys})
+        values = {}
+        for key in keys:
+            value = row[key]
+            if isinstance(value, dict) and set(value) == {"low", "high"}:
+                value = f'{value["low"]:g}~{value["high"]:g}'
+            values[key] = spreadsheet_safe(value) if protect else value
+        writer.writerow(values)
     return target.getvalue()

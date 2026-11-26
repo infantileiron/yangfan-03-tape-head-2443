@@ -1,4 +1,9 @@
-"""PCA model trained only on approved tape-transfer reference segments."""
+"""PCA model trained only on approved tape-transfer reference segments.
+
+A :class:`SpeedBaseline` bundles the fitted PCA model with the holdout boundary
+so the same baseline can be serialised into a run and reused verbatim when a
+pending segment is rejudged after supplementary measurements arrive.
+"""
 
 from dataclasses import dataclass
 
@@ -42,3 +47,82 @@ class Calibration:
         reconstruction_scores = np.square(residuals).sum(axis=1) / self.average_residual
         location_scores = np.square(coordinates).mean(axis=1)
         return reconstruction_scores, location_scores
+
+    def as_dict(self) -> dict:
+        return {
+            "centers": self.centers.tolist(),
+            "scales": self.scales.tolist(),
+            "axes": self.axes.tolist(),
+            "axis_variances": self.axis_variances.tolist(),
+            "average_residual": self.average_residual,
+            "explained_share": self.explained_share,
+        }
+
+    @classmethod
+    def from_dict(cls, data: dict) -> "Calibration":
+        return cls(
+            centers=np.asarray(data["centers"], dtype=float),
+            scales=np.asarray(data["scales"], dtype=float),
+            axes=np.asarray(data["axes"], dtype=float),
+            axis_variances=np.asarray(data["axis_variances"], dtype=float),
+            average_residual=float(data["average_residual"]),
+            explained_share=float(data["explained_share"]),
+        )
+
+
+@dataclass(frozen=True)
+class SpeedBaseline:
+    """A speed's fitted model, holdout threshold and reference anchors."""
+
+    speed: str
+    model: Calibration
+    threshold: float
+    reference_ids: tuple[str, ...]
+    reference_positions: np.ndarray
+
+    @classmethod
+    def fit(
+        cls,
+        speed: str,
+        reference_rows: list[dict],
+        reference: np.ndarray,
+        holdout: np.ndarray,
+        quantile: float,
+    ) -> "SpeedBaseline":
+        model = Calibration.fit(reference, speed)
+        reference_positions, _, _ = model.measure(reference)
+        holdout_positions, holdout_residual, _ = model.measure(holdout)
+        threshold = float(
+            np.quantile(np.maximum(*model.scores(holdout_positions, holdout_residual)), quantile)
+        )
+        if threshold <= 1e-8:
+            raise ValueError(f"{speed} cm/s 留出段边界接近零，请补测合格段。")
+        return cls(
+            speed=speed,
+            model=model,
+            threshold=threshold,
+            reference_ids=tuple(row["sample_id"] for row in reference_rows),
+            reference_positions=reference_positions,
+        )
+
+    def nearest(self, position: np.ndarray) -> int:
+        return int(np.square(self.reference_positions - position).sum(axis=1).argmin())
+
+    def as_dict(self) -> dict:
+        return {
+            "speed": self.speed,
+            **self.model.as_dict(),
+            "threshold": self.threshold,
+            "reference_ids": list(self.reference_ids),
+            "reference_positions": self.reference_positions.tolist(),
+        }
+
+    @classmethod
+    def from_dict(cls, data: dict) -> "SpeedBaseline":
+        return cls(
+            speed=data["speed"],
+            model=Calibration.from_dict(data),
+            threshold=float(data["threshold"]),
+            reference_ids=tuple(data["reference_ids"]),
+            reference_positions=np.asarray(data["reference_positions"], dtype=float),
+        )

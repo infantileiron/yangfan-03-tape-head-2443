@@ -50,11 +50,19 @@ def demo_rows() -> list[dict]:
                 speed, rng.uniform(-0.6, 0.6), rng.uniform(-0.6, 0.6), rng
             )
             if letter == "A" and index == 4:
-                readings["treble_loss"] = 5.7
+                # Only a range was reported, and all of it is over the boundary.
+                readings["treble_loss"] = {"low": 5.55, "high": 5.85}
+            if letter == "A" and index == 5:
+                # The range straddles the boundary, so a supplement is needed.
+                readings["treble_loss"] = {"low": 2.61, "high": 2.72}
+            if letter == "B" and index == 3:
+                # A wholly-inside range simply passes.
+                readings["treble_loss"] = {"low": 1.02, "high": 1.10}
             if letter == "B" and index == 4:
                 readings["flutter"] = 0.62
             if letter == "B" and index == 5:
                 readings["noise"] = -57.0
+                readings["phase"] = {"low": 4.35, "high": 4.62}
             rows.append(
                 {
                     "sample_id": f"TR-{letter}{index:02d}",

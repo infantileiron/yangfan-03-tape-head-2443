@@ -29,7 +29,14 @@ export async function resultsPage(profile, account, id) {
       poll: ['queued', 'running'].includes(run.status),
     };
   }
-  const result = run.result;
+  const result = run.effective || run.result;
+  const supplements = result.supplements || [];
+  const supplementBlock = supplements.length ? `<details class="details" open><summary>补测收录</summary>
+      <ul>${supplements.map(item => `<li>${e(item.reel)} · ${item.count} 段 · ${e(timeText(item.updated_at))}</li>`).join('')}</ul></details>` : '';
+  const pending = result.rows.filter(row => row.state === 'pending');
+  const pendingBlock = pending.length ? `<div class="empty"><h2>${pending.length} 条待补测</h2>
+      <p>这些段的区间读数横跨同速门槛，需由机台补测后在交班页回填。</p>
+      <a href="#handoff/${run.id}">去补测</a></div>` : '';
   return {
     html: intro + `<div class="board results-board"><aside class="side">
       <h2>本次口径</h2><dl class="meta"><dt>${e(profile.parameter.label)}</dt><dd>${e(run.parameter)}</dd>
@@ -39,9 +46,11 @@ export async function resultsPage(profile, account, id) {
       </aside><section class="work">
       <h2>${e(result.summary)}</h2>
       <dl class="metrics">${result.metrics.map(metric => `<div><dt>${e(metric.label)}</dt><dd>${e(metric.value)}</dd></div>`).join('')}</dl>
+      ${pendingBlock}
       ${resultChart(result.rows, profile.chart)}
       <h3>${e(profile.labels.action)}</h3>
-      ${table(profile.result_columns, result.rows)}
+      ${table(profile.result_columns, result.rows, (row, column, value) => column.key === 'state' ? status(value) : e(value))}
+      ${supplementBlock}
       <details class="details"><summary>计算说明</summary><ul>${result.notes.map(note => '<li>' + e(note) + '</li>').join('')}</ul></details>
       </section></div>`,
     mount,

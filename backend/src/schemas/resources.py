@@ -37,3 +37,14 @@ def review_view(review):
 
 def audit_view(event):
     return {"actor": event.actor, "action": event.action, "subject": event.subject, "created_at": utc(event.created_at)}
+
+
+def supplement_view(supplement, include_rows=False, duplicate=False):
+    item = {
+        "id": supplement.id, "run_id": supplement.run_id, "reel": supplement.reel,
+        "readings": supplement.readings or {}, "count": len(supplement.readings or {}),
+        "updated_at": utc(supplement.updated_at), "duplicate": duplicate,
+    }
+    if include_rows:
+        item["rows"] = list((supplement.rows or {}).values())
+    return item

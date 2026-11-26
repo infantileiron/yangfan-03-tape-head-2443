@@ -16,4 +16,5 @@
   --on-accent: oklch(18% 0.025 143);
   --table-alt: oklch(24% 0.024 143);
   --error: oklch(79% 0.15 25);
+  --warn: oklch(83% 0.13 78);
 }

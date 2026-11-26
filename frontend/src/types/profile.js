@@ -1,5 +1,5 @@
 /**
- * @typedef {{key:string,label:string,type?:string,optional?:boolean,min?:number,max?:number,choices?:string[]}} Column
+ * @typedef {{key:string,label:string,type?:string,optional?:boolean,range?:boolean,min?:number,max?:number,choices?:string[]}} Column
  * @typedef {{key:string,label:string,default:number,min:number,max:number,step:number,description:string}} Parameter
  * @typedef {{title:string,subtitle:string,team:string,workflow:string,pain_points:string[],upstream:string,
  * downstream:string,algorithm:string,method:string,columns:Column[],result_columns:Column[],
